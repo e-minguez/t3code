@@ -1,0 +1,1 @@
+head_auto-join-root,auto-join-project,auto-join-case,auto-join-docs,auto-join-physical
