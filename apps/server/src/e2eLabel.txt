@@ -1,0 +1,1 @@
+head_force-unreadable,auto-unreadable,force-readable-link,force-locked-project,force-through-project,auto-through-project,force-late-project,force-late-project-link,force-single-worktree,force-case
