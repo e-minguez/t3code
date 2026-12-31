@@ -1,0 +1,1 @@
+E2E_CASES=stay.elsewhere.check,stay.stopped.check,stay.open.check,stay.two.check
