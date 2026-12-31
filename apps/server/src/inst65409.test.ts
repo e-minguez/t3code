@@ -1,0 +1,23 @@
+// @ts-nocheck -- throwaway e2e proof, #65409: installer of this commit, installed and driven with a real Android emulator
+import * as CP from "node:child_process"; import * as Crypto from "node:crypto"; import * as FS from "node:fs"; import * as P from "node:path"; import { it } from "vite-plus/test";
+const put = (t) => { for (let i = 0; ; i++) { try { FS.writeSync(1, t); return; } catch (e) { if (e.code !== "EAGAIN" || i > 400) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10); } } };
+const D = import.meta.dirname, repo = P.join(D, "../../.."), [L, UP] = FS.readFileSync(P.join(D, "e2eLabel.txt"), "utf8").trim().split("|"), W = "C:\\w", T0 = Date.now(), out = (s) => put(`E2E ${L} ${((Date.now() - T0) / 1000).toFixed(0)}s ${s}\n`), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GIT_|VITEST|NODE_ENV|NODE_OPTIONS)/i.test(k)));
+const run = (c, a, o = {}, show) => new Promise((r) => { const p = CP.spawn(c, a, { env, cwd: repo, stdio: ["ignore", "pipe", "pipe"], ...o }); let t = "", rest = ""; for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { t += d; if (show) { rest += d; const l = rest.split(/\r?\n/); rest = l.pop(); for (const x of l) if (x.startsWith("E2E")) put(x.slice(0, 2500) + "\n"); } }); p.on("exit", (code) => r({ code, t })); });
+it("installed app opens a real emulator", async () => {
+  FS.mkdirSync(W, { recursive: true });
+  const prep = run(process.execPath, [P.join(D, "e2ePrep.mjs"), W, "driver"], {}, true);
+  const pack = (async () => {
+    const mon = (async () => { const z = P.join(W, "t3.zip"), d = P.join(W, "release"); FS.mkdirSync(d); await run("curl.exe", ["-sSfL", "-o", z, "https://github.com/pingdotgg/t3code/releases/download/v0.1.17/t3-0.1.17-win32-x64.zip"]); await run("C:\\Windows\\System32\\tar.exe", ["-xf", z, "-C", d]); const f = FS.readdirSync(d, { recursive: true }).map(String).find((x) => x.endsWith("t3-resource-monitor.exe")), t = P.join(repo, "native/resource-monitor/target/x86_64-pc-windows-msvc/release"); FS.mkdirSync(t, { recursive: true }); FS.copyFileSync(P.join(d, f), P.join(t, "t3-resource-monitor.exe")); })();
+    const bl = await run("vp run --filter @t3tools/desktop ensure:electron && vp run build:desktop", [], { shell: true }); if (bl.code) throw new Error("build " + bl.t.slice(-1500)); out("desktop built"); await mon;
+    const T = "C:\\e2etmp"; FS.mkdirSync(T, { recursive: true }); const r = await run("node scripts/build-desktop-artifact.ts --platform win --target nsis --arch x64 --skip-build --keep-stage --verbose", [], { shell: true, env: { ...env, TEMP: T, TMP: T, T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true", CSC_IDENTITY_AUTO_DISCOVERY: "false" } });
+    const un = FS.readdirSync(T, { recursive: true }).map(String).find((x) => /[\\/]win-unpacked$/.test(x)); if (!un) throw new Error("no package " + r.t.slice(-1500)); const dir = P.dirname(P.join(T, un)), setup = FS.readdirSync(dir).find((f) => f.endsWith(".exe")); if (!setup) throw new Error("no installer " + r.t.slice(-1500));
+    const b = FS.readFileSync(P.join(dir, setup)); out(`packaging exit ${r.code} ${r.code ? r.t.slice(-200).replace(/\s+/g, " ") : ""}; installer ${setup} ${b.length} bytes sha256 ${Crypto.createHash("sha256").update(b).digest("hex")}`); return { file: P.join(dir, setup), b };
+  })();
+  const [p, k] = await Promise.all([prep, pack]); if (p.code) throw new Error("prep " + p.t.slice(-1500));
+  const upload = UP === "none" ? null : (async () => { const S = 50_000_000, n = Math.ceil(k.b.length / S), end = Date.now() + 20 * 60_000; await Promise.all(Array.from({ length: n }, async (_, i) => { for (;;) { try { const r = await fetch(`${UP}/${L}/${i}/${n}`, { method: "PUT", body: k.b.subarray(i * S, (i + 1) * S), signal: AbortSignal.timeout(180_000) }); if (r.ok) return; } catch {} if (Date.now() > end) { out(`part ${i} not sent`); return; } await sleep(5000); } })); out("upload finished"); })();
+  const i = await run(k.file, ["/S", "/D=C:\\t3inst"]), exe = FS.readdirSync("C:\\t3inst").find((f) => /^T3 Code.*\.exe$/i.test(f) && !/uninstall/i.test(f)); out(`installer exit ${i.code}, installed ${exe}`);
+  await run(process.execPath, [P.join(D, "e2eDrive.mjs"), W, L, P.join("C:\\t3inst", exe)], {}, true);
+  for (const f of FS.readdirSync(P.join(W, "out"))) { const s = FS.readFileSync(P.join(W, "out", f)).toString("base64"), n = Math.ceil(s.length / 3000); for (let j = 0; j < n; j++) { put(`E2EPNG ${f.replace(/\.png$/, "")} ${j} ${n} ${s.slice(j * 3000, (j + 1) * 3000)}\n`); if (j % 20 === 19) await sleep(20); } }
+  await upload;
+}, 2_520_000);
