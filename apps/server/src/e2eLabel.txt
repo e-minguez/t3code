@@ -1,0 +1,1 @@
+headcs_auto-case-sibling,auto-clean,force-clean
