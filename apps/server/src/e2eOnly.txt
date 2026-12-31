@@ -1,0 +1,1 @@
+E2E_CASES=stay.elsewhere.prep,stay.stopped.prep,stay.open.prep,stay.two.prep
