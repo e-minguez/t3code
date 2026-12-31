@@ -139,7 +139,11 @@ export function AppRouteModal({
         >
           <DialogPrimitive.Popup
             ref={popupRef}
-            initialFocus={popupRef}
+            initialFocus={() => {
+              // Safari types at the text cursor, not at the focus, and would leave it in the message box.
+              document.getSelection()?.removeAllRanges();
+              return popupRef.current;
+            }}
             finalFocus={(closeType) => {
               const keyboardClose =
                 closeType === "keyboard" || closeReasonRef.current === "imperative-action";
