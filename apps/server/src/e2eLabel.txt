@@ -1,0 +1,1 @@
+head_auto-join-case-docs,auto-project-case,auto-terminal-case,auto-join-symlink,auto-join-symlink-inside
