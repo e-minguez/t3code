@@ -1,0 +1,1 @@
+head_auto-join-case-linked,auto-join-root,auto-join-slashes,auto-join-project,auto-join-docs,auto-join-physical,auto-join-symlink,auto-join-private
